@@ -1,4 +1,4 @@
-# SYSTEM_Win11_RE 的个人网站
+# Firefly_Win11RE 的个人网站
 
 一个基于 **Vue 3 + Vite** 重构的个人网站，部署在 GitHub Pages。网站保留了原有的静态文章体系：首页与文章管理器在运行时读取仓库 `posts/` 目录下的 `index.json` 与文章 HTML 文件。
 

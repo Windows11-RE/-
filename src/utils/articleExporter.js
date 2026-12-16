@@ -4,8 +4,8 @@
  * ../../js/bing-wallpaper.js，并保留 .post-content 结构供「从仓库导入」反向解析。
  */
 
-const SITE_NAME = 'SYSTEM_Win11_RE的个人网站'
-const COPYRIGHT = '&copy; 2025-2026 SYSTEM_Win11_RE. 保留所有权利.'
+const SITE_NAME = 'Firefly_Win11RE的个人网站'
+const COPYRIGHT = '&copy; 2025-2026 Firefly_Win11RE. 保留所有权利.'
 
 export function escapeHtml(value = '') {
   return String(value)

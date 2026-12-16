@@ -1,5 +1,5 @@
 <script setup>
-const contacts = ['QQ:3970992907', 'QQ邮箱: 2949074170@qq.com', 'Bilibili:SYSTEM_Win11_RE']
+const contacts = ['QQ:3970992907', 'QQ邮箱: 2949074170@qq.com', 'Bilibili:Firefly_Win11RE']
 
 const groups = [
   'Win11_REの二游+音游交流群:458189344',
@@ -16,7 +16,7 @@ const groups = [
       <div class="about-intro">
         <span class="about-kicker">About Me</span>
         <h2>关于</h2>
-        <p>您好，欢迎来到SYSTEM_Win11_RE的个人网站！</p>
+        <p>您好，欢迎来到Firefly_Win11RE的个人网站！</p>
         <p>一位成分复杂的UP，不定时更新。</p>
       </div>
     </div>

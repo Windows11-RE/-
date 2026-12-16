@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "SYSTEM_Win11_RE 的个人网站（Vue 3 + Vite 重构版）",
+  "description": "Firefly_Win11RE 的个人网站（Vue 3 + Vite 重构版）",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

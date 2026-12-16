@@ -119,7 +119,7 @@ onMounted(async () => {
 })
 ```
 
-- `HeroBanner.vue`：新 UI 的深色极光 Hero（保留「欢迎来到SYSTEM_Win11_RE的个人网站」「本网站仅供学习交流」文案），包含「浏览文章」锚点与「关于我」路由按钮，以及装饰终端。
+- `HeroBanner.vue`：新 UI 的深色极光 Hero（保留「欢迎来到Firefly_Win11RE的个人网站」「本网站仅供学习交流」文案），包含「浏览文章」锚点与「关于我」路由按钮，以及装饰终端。
 - `CategoryFilter.vue`：`v-model` 控制当前分类，渲染「全部」+ 去重排序后的分类胶囊按钮。
 - `PostCard.vue`：`<a class="post-card" :href="withBase(post.url)">`，整卡跳转到仓库中的静态文章 HTML，保留封面、分类标签、日期、摘要。
 
@@ -141,7 +141,7 @@ onMounted(async () => {
 - **`ArticleSidebar.vue`**：文章列表（标题兜底「无标题」、分类兜底「未分类」）、批量模式复选框、全选/取消/删除（修复了原实现删除后提示数量恒为 0 的问题）、新建/从仓库导入、生成所有 HTML、导出 index.json。
 - **`ImportDialog.vue` + `confirmImport`**：`fetch(withBase('posts/index.json'))` 读取索引并过滤空条目；逐篇 `fetch(withBase(post.url))` 读取仓库文章 HTML，`DOMParser` 解析 `.post-content` 后按 `id` upsert 到本地草稿。
 - **`ArticlePreview.vue`**：标题/日期/作者/分类/封面/正文实时预览，空状态与占位文案保持原样。
-- **`articleExporter.js`**：`generateFilename()` 规则不变；生成的静态 HTML 继续使用 `../../css/style.css`、`../../js/bing-wallpaper.js`，保留 `.post-content` 结构以支持反向导入；补充了标题/摘要/属性的 HTML 转义，并将生成模板中的站点名统一为 `SYSTEM_Win11_RE的个人网站`；`buildIndexData()` 输出的 `url` 仍为 `posts/<分类>/<文件名>.html`。
+- **`articleExporter.js`**：`generateFilename()` 规则不变；生成的静态 HTML 继续使用 `../../css/style.css`、`../../js/bing-wallpaper.js`，保留 `.post-content` 结构以支持反向导入；补充了标题/摘要/属性的 HTML 转义，并将生成模板中的站点名统一为 `Firefly_Win11RE的个人网站`；`buildIndexData()` 输出的 `url` 仍为 `posts/<分类>/<文件名>.html`。
 - 底部「🧪 测试保存」与超过 70% 的 localStorage 空间警告浮层一并保留。
 
 ### 4.5 壁纸服务复用

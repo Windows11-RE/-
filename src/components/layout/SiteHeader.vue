@@ -8,7 +8,7 @@ const route = useRoute()
   <header>
     <nav class="container">
       <h1 class="logo">
-        <router-link to="/">SYSTEM_Win11_RE的个人网站</router-link>
+        <router-link to="/">Firefly_Win11RE的个人网站</router-link>
       </h1>
       <ul class="nav-links" id="nav-links">
         <li>

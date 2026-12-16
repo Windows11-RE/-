@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '@/views/HomeView.vue'
 
-const SITE_NAME = 'SYSTEM_Win11_RE的个人网站'
+const SITE_NAME = 'Firefly_Win11RE的个人网站'
 
 /**
  * 路由使用 history 模式，部署在 GitHub Pages 时由构建产物中的 404.html 兜底。
