@@ -30,6 +30,21 @@ function copyRepoStaticPlugin() {
         fs.cpSync(from, path.join(outDir, dir), { recursive: true })
       }
 
+      // 静态文章页的 KaTeX 样式与字体（Markdown + LaTeX 文章通过 ../../css/katex/katex.min.css 引用）
+      const katexDist = path.resolve(rootDir, 'node_modules/katex/dist')
+      if (fs.existsSync(katexDist)) {
+        const katexOut = path.join(outDir, 'css', 'katex')
+        fs.mkdirSync(katexOut, { recursive: true })
+        const katexCss = path.join(katexDist, 'katex.min.css')
+        if (fs.existsSync(katexCss)) {
+          fs.copyFileSync(katexCss, path.join(katexOut, 'katex.min.css'))
+        }
+        const katexFonts = path.join(katexDist, 'fonts')
+        if (fs.existsSync(katexFonts)) {
+          fs.cpSync(katexFonts, path.join(katexOut, 'fonts'), { recursive: true })
+        }
+      }
+
       // GitHub Pages 没有服务端重写规则：用 404.html 兜底单页应用路由，
       // 使 /about、/about.html、/article-manager.html 等地址刷新或直达时仍能进入 Vue 应用。
       const indexFile = path.join(outDir, 'index.html')
@@ -46,7 +61,16 @@ function copyRepoStaticPlugin() {
  * 因此这里在 Vite 内部中间件之前按原样返回样式表，保证 npm run dev 下文章页样式也正常。
  */
 function serveRepoStaticInDevPlugin() {
-  const cssUrl = `${base.replace(/\/$/, '')}/css/style.css`
+  const basePrefix = base.replace(/\/$/, '')
+  const cssUrl = `${basePrefix}/css/style.css`
+  const katexUrlPrefix = `${basePrefix}/css/katex/`
+  const katexDistDir = path.resolve(rootDir, 'node_modules/katex/dist')
+  const mimeTypes = {
+    '.css': 'text/css; charset=utf-8',
+    '.woff2': 'font/woff2',
+    '.woff': 'font/woff',
+    '.ttf': 'font/ttf'
+  }
   return {
     name: 'serve-repo-static-in-dev',
     apply: 'serve',
@@ -57,6 +81,23 @@ function serveRepoStaticInDevPlugin() {
           res.setHeader('Content-Type', 'text/css; charset=utf-8')
           res.setHeader('Cache-Control', 'no-cache')
           res.end(fs.readFileSync(path.resolve(rootDir, 'css/style.css')))
+          return
+        }
+        if (urlPath && urlPath.startsWith(katexUrlPrefix)) {
+          const relative = decodeURIComponent(urlPath.slice(katexUrlPrefix.length))
+          const filePath = path.resolve(katexDistDir, relative)
+          if (
+            !filePath.startsWith(katexDistDir + path.sep) ||
+            !fs.existsSync(filePath) ||
+            !fs.statSync(filePath).isFile()
+          ) {
+            res.statusCode = 404
+            res.end('Not found')
+            return
+          }
+          res.setHeader('Content-Type', mimeTypes[path.extname(filePath).toLowerCase()] || 'application/octet-stream')
+          res.setHeader('Cache-Control', 'no-cache')
+          res.end(fs.readFileSync(filePath))
           return
         }
         next()

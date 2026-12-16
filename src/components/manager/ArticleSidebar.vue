@@ -15,6 +15,10 @@ defineProps({
   selectedIds: {
     type: Array,
     default: () => []
+  },
+  dirtyIds: {
+    type: Array,
+    default: () => []
   }
 })
 
@@ -26,8 +30,6 @@ const emit = defineEmits([
   'deselect-all',
   'delete-selected',
   'create',
-  'import',
-  'generate-all',
   'export-index'
 ])
 </script>
@@ -35,19 +37,18 @@ const emit = defineEmits([
 <template>
   <aside class="am-sidebar">
     <div class="am-sidebar-header">
-      <h1>📝 文章管理器</h1>
+      <h1>📝 文章列表</h1>
       <label class="am-batch-mode-toggle">
         <input type="checkbox" :checked="batchMode" @change="emit('toggle-batch')">
         <span>批量选择</span>
       </label>
       <button class="am-btn" @click="emit('create')">+ 新建文章</button>
-      <button class="am-btn am-btn-secondary am-mt-10" @click="emit('import')">📥 从仓库导入</button>
     </div>
 
     <div class="am-article-list" :class="{ 'am-batch-mode': batchMode }">
       <div v-if="articles.length === 0" class="am-empty-state">
         <div class="icon">📭</div>
-        <p>还没有文章</p>
+        <p>仓库中还没有文章</p>
       </div>
       <template v-else>
         <div
@@ -64,10 +65,13 @@ const emit = defineEmits([
             type="checkbox"
             class="am-article-checkbox"
             :checked="selectedIds.includes(article.id)"
-            @click.stop="emit('toggle-select', article)"
+            @click.stop="emit('toggle-select', article.id)"
           >
           <div class="am-article-info">
-            <h3>{{ article.title || '无标题' }}</h3>
+            <h3>
+              {{ article.title || '无标题草稿' }}
+              <span v-if="dirtyIds.includes(article.id)" class="am-dirty-dot" title="有未保存的更改">●</span>
+            </h3>
             <div class="am-meta">
               <span class="am-category">{{ article.category || '未分类' }}</span>
               <span>{{ article.date || '' }}</span>
@@ -89,8 +93,7 @@ const emit = defineEmits([
     </div>
 
     <div class="am-sidebar-footer">
-      <button class="am-btn am-btn-success" @click="emit('generate-all')">📦 生成所有 HTML</button>
-      <button class="am-btn am-btn-secondary am-mt-10" @click="emit('export-index')">📄 导出 index.json</button>
+      <button class="am-btn am-btn-secondary" @click="emit('export-index')">⬇️ 导出 index.json（备份）</button>
     </div>
   </aside>
 </template>

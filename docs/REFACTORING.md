@@ -46,16 +46,18 @@ windows11-re.github.io/
 │   │       ├── ArticleForm.vue      # 标题/分类/封面/摘要等表单
 │   │       ├── RichTextEditor.vue   # Quill 封装（图片压缩、智能粘贴）
 │   │       ├── ArticlePreview.vue   # 实时预览
-│   │       └── ImportDialog.vue     # 从仓库导入对话框
+│   │       └── ManagerConnect.vue   # v2 存储连接页（见第 8 节）
 │   ├── services/
 │   │   ├── postIndex.js             # 读取 posts/index.json
 │   │   ├── wallpaper.js             # 包装 js/bing-wallpaper.js
-│   │   └── articleStorage.js        # localStorage('articles') 与容量提示
+│   │   └── storage/                 # localFolderStorage、githubRepoStorage（v2 仓库直存）
 │   ├── utils/
 │   │   ├── paths.js                 # withBase：仓库相对路径 → 站点地址
 │   │   ├── smartPaste.js            # 识别 Markdown/HTML/BBCode/URL 图片链接
-│   │   ├── image.js                 # canvas 压缩、FileReader 封装
-│   │   └── articleExporter.js       # 生成静态文章 HTML / index.json / 下载
+│   │   ├── image.js                 # canvas 压缩与仓库文件名生成
+│   │   ├── articleDocument.js       # 生成/解析静态文章 HTML 与 index.json（含 Markdown 源码）
+│   │   ├── contentImages.js         # 正文仓库相对图片 ↔ 显示 URL 映射
+│   │   └── markdown.js              # markdown-it + KaTeX 渲染器
 │   └── styles/
 │       ├── app.css                  # @import css/style.css + home.css + about.css
 │       ├── home.css                 # 首页样式
@@ -128,7 +130,7 @@ onMounted(async () => {
 - 联系方式与 4 个 QQ 交流群文案与原页面逐字一致；结构修复了原 `about.html` 中缺失的 `</ul>` 闭合标签。
 - 新 UI：渐变头像块 + 简介 + 双栏信息面板；联系方式/交流群由数组 `v-for` 渲染。
 
-### 4.4 文章管理器 `ArticleManagerView.vue`
+### 4.4 文章管理器 `ArticleManagerView.vue`（第一轮版本，已在第 8 节升级为仓库直存）
 
 三栏结构（`ArticleSidebar` 300px、编辑区自适应、`ArticlePreview` 400px）与全部原有功能保留：
 
@@ -200,3 +202,64 @@ dist/
 - 静态文章页：`/posts/welcome/welcome.html` 样式加载正常（`post-detail` 内边距 48px、半透明卡片背景、sticky 头部），正文与 2 张图片存在；`/posts/review/Data-Structures-review.html` 返回 200。
 - 文章管理器（`/article-manager.html`）：新建文章、Quill 输入、实时预览、2 秒自动保存（状态「💾 自动保存」）、手动保存、生成单篇 HTML（引用 `../../css/style.css`、`../../js/bing-wallpaper.js` 且包含 `.post-content`）、导出 `index.json`、从仓库导入并从 `.post-content` 还原正文、批量选择全选/取消、预览开关均通过。
 - 控制台仅有本地预览中必应壁纸接口的 CORS 失败（原实现同样会因跨域失败回退渐变背景）与浏览器自动请求 `favicon.ico` 的 404，不影响页面功能。
+
+## 8. 文章管理器 v2：仓库直存、图片文件化与 Markdown/KaTeX
+
+> 本节记录后续迭代：文章管理器不再依赖 localStorage，图片改为写入仓库文件，并新增 Markdown + LaTeX/KaTeX 编辑与渲染。第 4.4 节中基于 `localStorage['articles']` 的实现已被本节取代。
+
+### 8.1 存储模式（零 localStorage）
+
+`/article-manager` 首次进入显示 `ManagerConnect.vue` 连接页，二选一：
+
+- **本地仓库目录**（`src/services/storage/localFolderStorage.js`）
+  - 基于 File System Access API：`window.showDirectoryPicker({ mode: 'readwrite' })` 选择仓库根目录，校验存在 `posts/index.json` 后启用。
+  - `readText / writeText / writeBinary / deleteFile / resolveAssetUrl` 直接操作磁盘上的 `posts/index.json`、文章 HTML 与图片；支持 2 秒防抖自动保存；改名/改分类时写入新文件并删除旧 HTML。
+  - 预览中的仓库图片通过 `URL.createObjectURL(File)` 显示；断开连接时统一 `revokeObjectURL`。
+  - 不保存目录句柄到任何浏览器存储；每次会话由用户重新授权选择目录。
+- **GitHub 仓库**（`src/services/storage/githubRepoStorage.js`）
+  - 基于 GitHub Contents API：`GET/PUT/DELETE /repos/{owner}/{repo}/contents/{path}`，读取时 Base64 → UTF-8，写入前读取 `sha`。
+  - 保存顺序：正文图片 → 封面 → 文章 HTML → 删除改名后的旧 HTML → `posts/index.json`；每次写入都有独立 commit message。
+  - Token 仅存于当前页面实例内存（`Authorization: Bearer`），不写入 localStorage / sessionStorage；支持 Fine-grained PAT（Contents 读写）。
+  - 图片预览地址使用 `raw.githubusercontent.com`，提交后无需等待 Pages 重建。
+- 两者均以仓库文件为唯一数据源：连接时读取 `posts/index.json`，选中文章时再按 `url` 读取对应 HTML，解析 `.post-content`（Markdown 文章还会读取 `.post-markdown-source` 恢复源码）。编辑状态只在内存中维护，页面关闭/刷新前若有未保存更改会触发 `beforeunload` 提示。
+- 仍保留「下载 HTML」「导出 index.json（备份）」作为离线备份能力；批量删除会同时删除仓库文章 HTML 并重写 `index.json`。
+
+### 8.2 富文本与图片插入问题解决方案
+
+编辑器拆分为 `ArticleForm.vue` + `RichTextEditor.vue`（Quill 1.3.7），图片不再内联 Base64：
+
+| 原问题 | 新方案 |
+| --- | --- |
+| Base64 图片导致文章 HTML 巨大、localStorage 5MB 配额溢出 | 图片作为独立二进制文件写入 `posts/<分类>/images/`，正文只保存相对路径 `images/<时间戳-随机-名称>.jpg` |
+| 本地大图插入慢/体积大 | `src/utils/image.js` 的 `prepareImageFile()`：大于 500KB 自动等比缩放到最大宽 1200 并转 JPEG(0.8)；处理仍超 2MB 时二次确认；GIF/SVG 保留原格式 |
+| 截图/拖拽无法直接插入 | Quill `paste` 优先读取剪贴板图片文件，`drop` 处理拖拽图片文件；Markdown 模式 textarea 同样支持拖拽图片 |
+| 图片在编辑器和预览中路径失效 | `src/utils/contentImages.js`：`toDisplayHtml()` 把仓库相对路径替换为 blob/raw URL 供编辑与预览；`fromDisplayHtml()` 在输出时还原 `images/xxx.png`。Quill 1.3.7 默认清洗 `blob:` 地址为 `//:0`，已在 `RichTextEditor.vue` 覆写 `formats/image` 的 `sanitize`/`match` 放行 blob URL |
+| 只有本地文件，未保存前无法预览 | 插入时先创建 blob URL 并登记 `pendingImages`（内存暂存），保存时才写入仓库；封面同理写入 `pendingCovers`，路径规范为 `posts/<分类>/images/cover...` |
+| 外链图片 / 图床 | 工具栏「插入网络图片」、Markdown 模式「插入网络图片」以及智能粘贴（Markdown/HTML/BBCode/图片 URL）继续以外链形式插入，不改写外链地址 |
+| 图片在静态文章页与子路径部署 | 生成的 HTML 中正文图片保持相对路径 `images/...`（相对于 `posts/<分类>/<文章>.html`）；封面若是仓库内 `posts/...` 会转换为 `../../posts/...`；首页 `withBase()` 兼容 `VITE_BASE` |
+
+### 8.3 Markdown 与 LaTeX/KaTeX 渲染
+
+- 新增 `src/utils/markdown.js`：`markdown-it`（html/linkify/breaks）+ 自定义数学规则 + `katex.renderToString({ throwOnError:false, strict:'ignore', output:'htmlAndMathml' })`。
+- 公式语法：
+  - 行内：`$...$`、`\(...\)`（规则跳过转义 `\$`，并对 `$5 and $10` 这类价格写法做边界判断，避免误判为公式；行内 `$` 不跨行）。
+  - 块级：`$$...$$`、`\[...\]`，支持单行与多行（`aligned`、矩阵等环境）；通过 `md.block.ruler.before('fence', ...)` 注册，缩进代码块、围栏代码块与行内代码中的 `$` 不受影响。
+  - 行内 `$$...$$` 也会按 display 样式渲染；非法公式由 KaTeX 输出错误节点，不抛出异常中断整篇渲染。
+- 常见 Markdown 元素由 markdown-it 默认规则覆盖：标题、粗体/斜体/删除线、有序/无序列表、嵌套列表、引用、表格、链接、图片、行内代码、围栏代码块、分割线、自动链接；开启 `html: true` 以兼容既有 HTML 片段混排。
+- 文章管理器中每篇文章新增 `format`（`html` / `markdown`）与 `markdown` 源码字段：
+  - `ArticleForm.vue` 提供「富文本 / Markdown + LaTeX」切换；`html → markdown` 把现有 HTML 作为 Markdown 源保留（HTML 兼容渲染），`markdown → html` 先用渲染结果覆盖富文本内容（有确认提示）。
+  - Markdown 模式下提供等宽源码 textarea、上传图片/插入网络图片按钮、实时预览（`renderMarkdown` → `toDisplayHtml` 解析图片）。
+  - 保存时 `articleDocument.buildArticleHTML()` 渲染 Markdown 写入 `.post-content`，同时在 `<article>` 内写入隐藏的 `<textarea class="post-markdown-source">` 保存源码；加载时 `parseArticleDocument()` 检测到该节点即恢复为 Markdown 模式，避免再次编辑时丢失公式源码。
+- 样式与字体：
+  - Vue 应用内 `import 'katex/dist/katex.min.css'` 由 Vite 打包（字体输出到 `dist/assets/`）。
+  - 静态文章页在 `<head>` 引入 `../../css/katex/katex.min.css`；`vite.config.js` 构建时将 `node_modules/katex/dist/katex.min.css` 与 `fonts/` 复制到 `dist/css/katex/`，开发模式中间件同步提供该目录（含 woff2/woff/ttf MIME）。
+  - `css/style.css` 与 `src/styles/manager-shell.css` 补充了 `.katex-display` 横向滚动、`.math-block` 间距、`.math-error` 样式。
+- 原有 HTML 文章完全不受影响：`format` 默认 `html`，加载与预览沿用原有 `.post-content` HTML；只有显式切换/新建为 Markdown 的文章才会走 Markdown 渲染。
+
+### 8.4 新增验证记录（文章管理器 v2 + Markdown/KaTeX）
+
+使用无头 Chrome + 伪造的 `showDirectoryPicker` 目录句柄与模拟 GitHub Contents API 完成端到端验证：
+
+- 本地仓库模式：连接并读取 `posts/index.json`、打开既有文章；新建文章、Quill 富文本（含加粗）、3.3MB 测试 PNG 经压缩为约 600KB JPEG 写入 `posts/技术/images/`、预览 blob URL 正常、自动保存写入 HTML 与 `index.json`、封面写入、改名后旧 HTML 删除、批量删除与索引更新、切换存储回到连接页；`localStorage` 全程无文章数据。
+- GitHub 模式：模拟 API 下连接、读取、新建、上传图片、点击「保存并提交」依次 PUT 图片/HTML/index.json，请求头为 `Bearer` Token，`localStorage`/`sessionStorage` 无文章数据与 Token。
+- Markdown + KaTeX：标题/粗体/斜体/删除线/表格/列表/引用/代码块/链接/图片均渲染；`$E = mc^2$`、`\(a^2+b^2=c^2\)`、`$$...$$`、`\[...\]` 均生成 `.katex`（共 6 处，其中 `.katex-display` 2 处）且含 MathML；`$5 and $10`、行内代码 `$code$`、代码块 `$not math$` 未被误解析；非法公式不导致页面异常；Markdown 文章保存后的静态 HTML 引入 `css/katex/katex.min.css`、包含 KaTeX 标记、相对图片路径、隐藏 Markdown 源码；临时作为静态页访问时 KaTeX 字体加载成功（`KaTeX_Main`）且无 4xx/JS 错误；重新连接后能恢复 Markdown 模式与源码，切回富文本后内容正常进入 Quill。

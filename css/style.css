@@ -523,6 +523,24 @@ body.has-wallpaper .post-detail {
 }
 
 /* --------------------------------------------------------------------------
+   KaTeX 公式（Markdown + LaTeX 静态文章页）
+   -------------------------------------------------------------------------- */
+.post-content .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.4em 0;
+}
+
+.post-content .math-block {
+    margin: 1.2em 0;
+}
+
+.post-content .math-error {
+    color: #cc0000;
+    background: #fef2f2;
+}
+
+/* --------------------------------------------------------------------------
    必应壁纸版权信息（由 js/bing-wallpaper.js 动态插入）
    -------------------------------------------------------------------------- */
 .bing-copyright {
