@@ -1,32 +1,35 @@
-// 必应每日一图 API
-// 为网站添加动态背景图片
+/**
+ * 必应每日一图背景
+ * ----------------------------------------------------------------------------
+ * 该文件同时服务两类页面：
+ *   1. 静态文章页（posts/<分类>/<文章>.html）通过 <script src="../../js/bing-wallpaper.js">
+ *      以经典脚本方式加载，依赖全局函数 applyBingWallpaperToBody / applyBingWallpaperToElement；
+ *   2. Vue 应用通过 src/services/wallpaper.js 以副作用方式引入，并调用挂载到 window 上的同名函数。
+ * 因此文件路径、全局函数名、缓存键（bingWallpaperCache）与 API 地址均需保持兼容。
+ */
 
 class BingWallpaper {
     constructor() {
         this.apiUrl = 'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=zh-CN';
         this.baseUrl = 'https://www.bing.com';
         this.cacheKey = 'bingWallpaperCache';
-        this.cacheExpiry = 24 * 60 * 60 * 1000; // 24小时
+        this.cacheExpiry = 24 * 60 * 60 * 1000; // 24 小时
     }
 
-    // 获取缓存的壁纸数据
+    // 获取缓存的壁纸数据（过期或损坏时返回 null）
     getCachedWallpaper() {
         try {
             const cached = localStorage.getItem(this.cacheKey);
             if (!cached) return null;
 
             const data = JSON.parse(cached);
-            const now = Date.now();
-
-            // 检查缓存是否过期
-            if (now - data.timestamp > this.cacheExpiry) {
+            if (Date.now() - data.timestamp > this.cacheExpiry) {
                 localStorage.removeItem(this.cacheKey);
                 return null;
             }
-
             return data;
         } catch (error) {
-            console.error('读取缓存失败:', error);
+            console.error('读取壁纸缓存失败:', error);
             return null;
         }
     }
@@ -34,27 +37,20 @@ class BingWallpaper {
     // 缓存壁纸数据
     cacheWallpaper(data) {
         try {
-            const cacheData = {
-                ...data,
-                timestamp: Date.now()
-            };
-            localStorage.setItem(this.cacheKey, JSON.stringify(cacheData));
+            localStorage.setItem(this.cacheKey, JSON.stringify({ ...data, timestamp: Date.now() }));
         } catch (error) {
-            console.error('缓存失败:', error);
+            console.error('缓存壁纸失败:', error);
         }
     }
 
-    // 获取必应每日一图
+    // 获取必应每日一图，失败时返回默认背景（url 为 null）
     async fetchWallpaper() {
         try {
-            // 先检查缓存
             const cached = this.getCachedWallpaper();
             if (cached) {
-                console.log('使用缓存的壁纸');
                 return cached;
             }
 
-            // 从 API 获取
             const response = await fetch(this.apiUrl);
             if (!response.ok) {
                 throw new Error('获取壁纸失败');
@@ -73,13 +69,10 @@ class BingWallpaper {
                 copyrightlink: image.copyrightlink
             };
 
-            // 缓存数据
             this.cacheWallpaper(wallpaperData);
-
             return wallpaperData;
         } catch (error) {
             console.error('获取必应壁纸失败:', error);
-            // 返回默认渐变背景
             return {
                 url: null,
                 title: '默认背景',
@@ -89,7 +82,7 @@ class BingWallpaper {
         }
     }
 
-    // 应用壁纸到元素
+    // 应用壁纸到指定元素
     async applyWallpaper(selector, options = {}) {
         const {
             overlay = true,
@@ -106,49 +99,45 @@ class BingWallpaper {
             return;
         }
 
-        if (wallpaper.url) {
-            // 设置背景图片
-            element.style.backgroundImage = `url('${wallpaper.url}')`;
-            element.style.backgroundSize = 'cover';
-            element.style.backgroundPosition = 'center';
-            element.style.backgroundRepeat = 'no-repeat';
-            element.style.backgroundAttachment = 'fixed';
-
-            // 添加模糊效果
-            if (blur) {
-                element.style.filter = `blur(${blurAmount})`;
-            }
-
-            // 添加遮罩层
-            if (overlay) {
-                const overlayDiv = document.createElement('div');
-                overlayDiv.className = 'bing-wallpaper-overlay';
-                overlayDiv.style.cssText = `
-                    position: fixed;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    background: ${overlayColor};
-                    z-index: -1;
-                    pointer-events: none;
-                `;
-                document.body.appendChild(overlayDiv);
-            }
-
-            // 添加版权信息（可选）
-            if (wallpaper.copyright) {
-                this.addCopyrightInfo(wallpaper);
-            }
-        } else {
+        if (!wallpaper.url) {
             // 使用默认渐变背景
-            element.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+            element.style.background = 'linear-gradient(135deg, #eef2ff 0%, #e0f2fe 50%, #fae8ff 100%)';
+            return;
+        }
+
+        element.style.backgroundImage = `url('${wallpaper.url}')`;
+        element.style.backgroundSize = 'cover';
+        element.style.backgroundPosition = 'center';
+        element.style.backgroundRepeat = 'no-repeat';
+        element.style.backgroundAttachment = 'fixed';
+
+        if (blur) {
+            element.style.filter = `blur(${blurAmount})`;
+        }
+
+        if (overlay && !document.querySelector('.bing-wallpaper-overlay')) {
+            const overlayDiv = document.createElement('div');
+            overlayDiv.className = 'bing-wallpaper-overlay';
+            overlayDiv.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: ${overlayColor};
+                z-index: -1;
+                pointer-events: none;
+            `;
+            document.body.appendChild(overlayDiv);
+        }
+
+        if (wallpaper.copyright) {
+            this.addCopyrightInfo(wallpaper);
         }
     }
 
-    // 添加版权信息
+    // 添加版权信息（固定右下角）
     addCopyrightInfo(wallpaper) {
-        // 检查是否已存在
         if (document.querySelector('.bing-copyright')) return;
 
         const copyrightDiv = document.createElement('div');
@@ -171,11 +160,10 @@ class BingWallpaper {
         `;
 
         copyrightDiv.querySelector('a')?.setAttribute('style', 'color: white; text-decoration: none;');
-
         document.body.appendChild(copyrightDiv);
     }
 
-    // 预加载壁纸（提前加载，提升体验）
+    // 预加载壁纸图片
     async preloadWallpaper() {
         const wallpaper = await this.fetchWallpaper();
         if (wallpaper.url) {
@@ -185,7 +173,7 @@ class BingWallpaper {
     }
 }
 
-// 创建全局实例
+// 全局实例
 const bingWallpaper = new BingWallpaper();
 
 // 便捷函数：应用到 body
@@ -196,4 +184,12 @@ async function applyBingWallpaperToBody(options = {}) {
 // 便捷函数：应用到特定元素
 async function applyBingWallpaperToElement(selector, options = {}) {
     await bingWallpaper.applyWallpaper(selector, options);
+}
+
+// 经典脚本方式加载时函数声明会成为全局；以 ES 模块方式被打包时显式挂到 window 上。
+if (typeof window !== 'undefined') {
+    window.BingWallpaper = BingWallpaper;
+    window.bingWallpaper = bingWallpaper;
+    window.applyBingWallpaperToBody = applyBingWallpaperToBody;
+    window.applyBingWallpaperToElement = applyBingWallpaperToElement;
 }

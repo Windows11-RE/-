@@ -1,0 +1,21 @@
+{
+  "name": "windows11-re-homepage",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SYSTEM_Win11_RE 的个人网站（Vue 3 + Vite 重构版）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "quill": "^1.3.7",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^8.4.4"
+  }
+}

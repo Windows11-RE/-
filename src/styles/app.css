@@ -1,0 +1,4 @@
+/* Vue 应用全局样式入口：基础与站点骨架复用静态文章页同一份 css/style.css，避免两套样式漂移 */
+@import '../../css/style.css';
+@import './home.css';
+@import './about.css';
