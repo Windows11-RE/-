@@ -82,7 +82,7 @@ export function buildArticleHTML(article) {
         <nav class="container">
             <h1 class="logo">${SITE_NAME}</h1>
             <ul class="nav-links">
-                <li><a href="../../index.html">首页</a></li>
+                <li><a href="../../">首页</a></li>
                 <li><a href="../../about.html">关于</a></li>
             </ul>
         </nav>
@@ -105,7 +105,7 @@ export function buildArticleHTML(article) {
         </article>
 
         <div class="post-navigation">
-            <a href="../../index.html" class="back-link">← 返回首页</a>
+            <a href="../../" class="back-link">← 返回首页</a>
         </div>
     </main>
 

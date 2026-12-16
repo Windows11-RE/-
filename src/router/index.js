@@ -11,6 +11,9 @@ const SITE_NAME = 'Firefly_Win11RE的个人网站'
 const routes = [
   {
     path: '/',
+    // 兼容直接访问 /index.html（旧静态文章页的「返回首页」链接会指向这里）：
+    // GitHub Pages 会返回 SPA 的 index.html，若不设置别名，history 路由会把 /index.html 识别为 404。
+    alias: ['/index.html'],
     name: 'home',
     component: HomeView,
     meta: { title: SITE_NAME }
